@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>拉密官方規則版 (Rummikub)</title>
+    <style>
+        :root {
+            --bg-color: #1e293b;
+            --board-color: #0f172a;
+            --rack-color: #334155;
+            --tile-bg: #f8fafc;
+            --text-color: #f8fafc;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 { margin: 0 0 10px 0; font-size: 24px; text-transform: uppercase; letter-spacing: 1px; text-align: center; }
+
+        #setup-screen {
+            background-color: var(--rack-color);
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 10px 15px rgba(0,0,0,0.3);
+            margin-top: 10px;
+            max-width: 450px;
+            width: 95%;
+        }
+
+        .player-input-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 8px 0;
+        }
+
+        #setup-screen input[type="text"] {
+            width: 140px;
+            padding: 8px 10px;
+            font-size: 16px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+            text-align: left;
+        }
+
+        #setup-screen input[type="number"] {
+            width: 60px;
+            padding: 8px;
+            font-size: 16px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+            text-align: center;
+        }
+
+        #setup-screen select {
+            padding: 8px;
+            font-size: 14px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+        }
+
+        #game-interface { display: none; width: 100%; max-width: 1000px; flex-direction: column; gap: 10px; }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0f172a;
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+
+        .status-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        #status { font-size: 18px; font-weight: bold; color: #38bdf8; }
+
+        #controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s, opacity 0.2s;
+            font-size: 14px;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button:disabled {
+            background-color: #64748b !important;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        button:hover:not(:disabled) { background-color: #2563eb; }
+        button.action-btn:hover:not(:disabled) { background-color: #059669; }
+        button.action-btn { background-color: #10b981; }
+        button.cancel-btn { background-color: #ef4444; }
+        button.cancel-btn:hover:not(:disabled) { background-color: #dc2626; }
+        button.small-btn { padding: 6px 10px; font-size: 12px; }
+
+        button.scores-record-btn {
+            padding: 4px 8px !important;
+            font-size: 12px !important;
+            background-color: #6366f1;
+        }
+        button.scores-record-btn:hover:not(:disabled) { background-color: #4f46e5; }
+
+        .zone-title {
+            font-weight: bold;
+            color: #94a3b8;
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+        }
+
+        .board-zone {
+            background-color: var(--board-color);
+            border-radius: 8px;
+            padding: 12px;
+            min-height: 220px;
+            border: 2px dashed #475569;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-content: flex-start;
+        }
+
+        .rack-zone {
+            background-color: var(--rack-color);
+            border-radius: 8px;
+            padding: 12px;
+            min-height: 75px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            box-shadow: inset 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .meld-group {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid #475569;
+            border-radius: 6px;
+            padding: 4px;
+            display: flex;
+            gap: 4px;
+            min-width: 60px;
+            min-height: 50px;
+            align-items: center;
+            cursor: pointer;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .meld-group.invalid-group {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.15);
+        }
+
+        .tile {
+            width: 38px;
+            height: 52px;
+            background-color: var(--tile-bg);
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 0 3px 0 #cbd5e1, 0 4px 4px rgba(0,0,0,0.2);
+            cursor: pointer;
+            position: relative;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .tile.selected { transform: translateY(-6px); box-shadow: 0 10px 0 #38bdf8, 0 6px 8px rgba(0,0,0,0.3); }
+
+        .red { color: #dc2626; }
+        .blue { color: #2563eb; }
+        .black { color: #0f172a; }
+        .yellow { color: #10b981; }
+        .joker { color: #8b5cf6; font-size: 22px; }
+
+        #score-board {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            background: #0f172a;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        #score-board th, #score-board td {
+            border: 1px solid #334155;
+            padding: 6px;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        #score-board th { background: #1e293b; color: #38bdf8; }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: var(--rack-color);
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .modal-content h2 { color: #38bdf8; margin-top: 0; }
+        .winner-list-ol { text-align: left; background: #0f172a; padding: 15px 30px; border-radius: 8px; font-size: 15px; }
+        .winner-list-ol li { margin-bottom: 8px; font-weight: bold; }
+
+        .marking-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            background: #0f172a;
+        }
+
+        .marking-table th, .marking-table td {
+            border: 1px solid #334155;
+            padding: 8px;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .marking-table th { background: #1e293b; color: #38bdf8; }
+    </style>
+</head>
+<body>
+
+    <h1>拉密以色列麻將 (Rummikub)</h1>
+
+    <div id="setup-screen">
+        <h2>遊戲設定</h2>
+        <div style="margin-bottom: 15px;">
+            <label for="player-count">玩家人數 (2–4 人)：</label>
+            <input type="number" id="player-count" min="2" max="4" value="2">
+        </div>
+        
+        <div id="player-names-container"></div>
+        <br>
+        <div style="display: flex; gap: 10px; justify-content: center;">
+            <button id="start-game-btn" type="button">開始遊戲</button>
+            <button id="load-session-btn" type="button" style="background-color: #8b5cf6;">載入進度</button>
+        </div>
+    </div>
+
+    <div id="game-interface">
+        <div class="top-bar">
+            <div class="status-container">
+                <div id="status">玩家 1 的回合</div>
+                <button class="scores-record-btn" id="open-marking-btn" type="button">📋 計分紀錄表</button>
+            </div>
+            <div id="initial-meld-status" style="font-size:13px; color:#f59e0b;">需要破冰 (初次出牌需滿 30 分)</div>
+        </div>
+
+        <div id="controls">
+            <button class="action-btn" id="form-meld-btn" type="button">組成新牌組</button>
+            <button id="end-turn-btn" class="action-btn" type="button">結束回合</button>
+            <button id="draw-tile-btn" type="button">摸牌並結束回合</button>
+            <button class="cancel-btn" id="reset-turn-btn" type="button">重置本回合</button>
+            <button id="save-session-btn" type="button" style="background-color: #f59e0b; display: none;">儲存進度</button>
+        </div>
+
+        <div class="zone-title">
+            <span>桌面牌區（可選擇手牌與桌面牌重新組合）</span> 
+            <span id="pool-count">剩餘牌數：0</span>
+        </div>
+        <div id="board" class="board-zone"></div>
+
+        <div class="zone-title">您的手牌（自動排序）</div>
+        <div id="rack" class="rack-zone"></div>
+
+        <div class="zone-title">本局計分榜</div>
+        <table id="score-board">
+            <thead><tr id="score-header"></tr></thead>
+            <tbody id="score-body"></tbody>
+        </table>
+    </div>
+
+    <div id="winner-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>🎉 遊戲結束！ 🎉</h2>
+            <p>最終獲勝者排行榜：</p>
+            <ol id="final-winner-list" class="winner-list-ol"></ol>
+            <button class="action-btn" id="restart-game-btn" type="button" style="font-size:15px; padding:10px 20px;">開始新一局</button>
+        </div>
+    </div>
+
+    <div id="marking-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>📜 累計計分紀錄</h2>
+            <div style="max-height: 250px; overflow-y: auto;">
+                <table class="marking-table">
+                    <thead>
+                        <tr>
+                            <th>玩家名稱</th>
+                            <th>對局次數</th>
+                            <th>累計總分</th>
+                        </tr>
+                    </thead>
+                    <tbody id="marking-tbody"></tbody>
+                </table>
+            </div>
+            <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 15px;">
+                <button id="save-scores-btn" type="button" style="background-color: #10b981; font-size: 12px; padding: 6px 10px;">儲存紀錄</button>
+                <button id="load-scores-btn" type="button" style="background-color: #f59e0b; font-size: 12px; padding: 6px 10px;">載入紀錄</button>
+                <button class="cancel-btn" id="clear-marking-btn" type="button" style="font-size: 12px; padding: 6px 10px;">清除紀錄</button>
+                <button id="close-marking-btn" type="button" style="font-size: 12px; padding: 6px 10px;">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var COLORS = ['red', 'blue', 'black', 'yellow'];
+        var pool = [];
+        var players = [];
+        var activePlayers = [];
+        var currentActiveIndex = 0;
+        var winnersList = [];
+
+        var boardState = []; 
+        var turnBackup = null; 
+
+        var selectedRackIndices = [];
+        var selectedBoardReferences = [];
+        var selectedTargetMeldIndex = null;
+
+        var accumulatedRecords = {};
+
+        window.addEventListener('DOMContentLoaded', function() {
+            var startBtn = document.getElementById('start-game-btn');
+            if (startBtn) startBtn.addEventListener('click', startGame);
+
+            var countInput = document.getElementById('player-count');
+            if (countInput) {
+                countInput.addEventListener('input', renderNameInputs);
+                countInput.addEventListener('change', renderNameInputs);
+            }
+
+            var formMeldBtn = document.getElementById('form-meld-btn');
+            if (formMeldBtn) formMeldBtn.addEventListener('click', formNewMeldFromStaging);
+
+            var endTurnBtn = document.getElementById('end-turn-btn');
+            if (endTurnBtn) endTurnBtn.addEventListener('click', confirmEndTurn);
+
+            var drawTileBtn = document.getElementById('draw-tile-btn');
+            if (drawTileBtn) drawTileBtn.addEventListener('click', drawTileAction);
+
+            var resetTurnBtn = document.getElementById('reset-turn-btn');
+            if (resetTurnBtn) resetTurnBtn.addEventListener('click', resetTurn);
+
+            var openMarkingBtn = document.getElementById('open-marking-btn');
+            if (openMarkingBtn) openMarkingBtn.addEventListener('click', openMarkingList);
+
+            var closeMarkingBtn = document.getElementById('close-marking-btn');
+            if (closeMarkingBtn) closeMarkingBtn.addEventListener('click', closeMarkingList);
+
+            var clearMarkingBtn = document.getElementById('clear-marking-btn');
+            if (clearMarkingBtn) clearMarkingBtn.addEventListener('click', clearMarkingRecord);
+
+            var restartGameBtn = document.getElementById('restart-game-btn');
+            if (restartGameBtn) restartGameBtn.addEventListener('click', restartEntireGame);
+
+            var saveScoresBtn = document.getElementById('save-scores-btn');
+            if (saveScoresBtn) saveScoresBtn.addEventListener('click', saveScoresRecord);
+
+            var loadScoresBtn = document.getElementById('load-scores-btn');
+            if (loadScoresBtn) loadScoresBtn.addEventListener('click', loadScoresRecord);
+
+            var saveSessionBtn = document.getElementById('save-session-btn');
+            if (saveSessionBtn) saveSessionBtn.addEventListener('click', saveGameSession);
+
+            var loadSessionBtn = document.getElementById('load-session-btn');
+            if (loadSessionBtn) loadSessionBtn.addEventListener('click', loadGameSession);
+
+            renderNameInputs();
+        });
+
+        function shufflePool(array) {
+            for (var i = array.length - 1; i > 0; i--) {
+                var j = Math.floor(Math.random() * (i + 1));
+                var temp = array[i];
+                array[i] = array[j];
+                array[j] = temp;
+            }
+        }
+
+        function renderNameInputs() {
+            var inputEl = document.getElementById('player-count');
+            var container = document.getElementById('player-names-container');
+            if (!inputEl || !container) return;
+
+            var count = Math.min(Math.max(parseInt(inputEl.value, 10) || 2, 2), 4);
+            container.innerHTML = '';
+
+            for (var i = 1; i <= count; i++) {
+                var group = document.createElement('div');
+                group.className = 'player-input-group';
+                var defaultType = (i === 1) ? 'human' : 'pc';
+                var defaultName = (i === 1) ? '玩家 1' : ('電腦 ' + (i - 1));
+
+                group.innerHTML = '<label style="font-size:13px;">玩家 ' + i + '：</label>' +
+                    '<input type="text" id="player-name-' + i + '" value="' + defaultName + '" maxlength="12">' +
+                    '<select id="player-type-' + i + '">' +
+                        '<option value="human"' + (defaultType === 'human' ? ' selected' : '') + '>真人玩家</option>' +
+                        '<option value="pc"' + (defaultType === 'pc' ? ' selected' : '') + '>電腦 (PC)</option>' +
+                    '</select>';
+                container.appendChild(group);
+            }
+        }
+
+        function startGame() {
+            var numInput = document.getElementById('player-count');
+            var numPlayers = Math.min(Math.max(parseInt(numInput ? numInput.value : 2, 10) || 2, 2), 4);
+
+            players = [];
+            for (var i = 0; i < numPlayers; i++) {
+                var nameInput = document.getElementById('player-name-' + (i + 1));
+                var typeSelect = document.getElementById('player-type-' + (i + 1));
+                
+                var customName = (nameInput && nameInput.value.trim()) ? nameInput.value.trim() : ('玩家 ' + (i + 1));
+                var isBot = typeSelect ? (typeSelect.value === 'pc') : false;
+
+                players.push({
+                    id: i + 1,
+                    name: customName,
+                    isBot: isBot,
+                    rack: [],
+                    hasInitialMeld: false,
+                    score: 0,
+                    finished: false
+                });
+            }
+
+            players.forEach(function(p) {
+                if (!accumulatedRecords[p.name]) {
+                    accumulatedRecords[p.name] = { games: 0, totalScore: 0 };
+                }
+            });
+
+            document.getElementById('setup-screen').style.display = 'none';
+            document.getElementById('game-interface').style.display = 'flex';
+
+            initScoreTable();
+            startNewGame();
+        }
+
+        function initScoreTable() {
+            var header = document.getElementById('score-header');
+            if (header) {
+                var html = '<th>類別</th>';
+                players.forEach(function(p) { html += '<th>' + p.name + (p.isBot ? ' 🤖' : '') + '</th>'; });
+                header.innerHTML = html;
+            }
+        }
+
+        function updateScoreTable() {
+            var body = document.getElementById('score-body');
+            if (!body) return;
+            body.innerHTML = '';
+            
+            var totalTr = '<tr style="font-weight:bold;"><td>對局得分</td>';
+            players.forEach(function(p) {
+                totalTr += '<td>' + p.score + '</td>';
+            });
+            totalTr += '</tr>';
+            body.innerHTML = totalTr;
+        }
+
+        function autoSortRack(rack) {
+            rack.sort(function(a, b) {
+                if (a.isJoker) return 1;
+                if (b.isJoker) return -1;
+                return a.value - b.value || a.color.localeCompare(b.color);
+            });
+        }
+
+        function startNewGame() {
+            pool = [];
+            boardState = [];
+            winnersList = [];
+            document.getElementById('winner-modal').style.display = 'none';
+
+            COLORS.forEach(function(color) {
+                for (var i = 1; i <= 13; i++) {
+                    pool.push({ color: color, value: i, isJoker: false, id: color + '-' + i + '-1' });
+                    pool.push({ color: color, value: i, isJoker: false, id: color + '-' + i + '-2' });
+                }
+            });
+            pool.push({ color: 'joker', value: 0, isJoker: true, id: 'joker-1' });
+            pool.push({ color: 'joker', value: 0, isJoker: true, id: 'joker-2' });
+
+            shufflePool(pool);
+
+            activePlayers = [];
+            players.forEach(function(p, idx) {
+                p.rack = [];
+                p.hasInitialMeld = false;
+                p.score = 0;
+                p.finished = false;
+                for (var i = 0; i < 14; i++) p.rack.push(pool.pop());
+                autoSortRack(p.rack);
+                activePlayers.push(idx);
+            });
+
+            currentActiveIndex = 0;
+            startTurn();
+        }
+
+        function getCurrentPlayerObj() {
+            return players[activePlayers[currentActiveIndex]];
+        }
+
+        function hasPlayerPlayedTilesThisTurn() {
+            if (!turnBackup) return false;
+            var currentRackLen = getCurrentPlayerObj().rack.length;
+            var backupRackLen = turnBackup.playerRack.length;
+            return currentRackLen < backupRackLen;
+        }
+
+        function startTurn() {
+            var player = getCurrentPlayerObj();
+            autoSortRack(player.rack);
+
+            turnBackup = {
+                boardState: JSON.parse(JSON.stringify(boardState)),
+                playerRack: JSON.parse(JSON.stringify(player.rack))
+            };
+
+            clearSelections();
+            updateTurnUI();
+            render();
+
+            if (player.isBot) {
+                setTimeout(handleBotTurn, 1000);
+            }
+        }
+
+        function updateTurnUI() {
+            var player = getCurrentPlayerObj();
+            document.getElementById('status').innerText = player.name + (player.isBot ? " (電腦思考中...)" : " 的回合");
+            var initStatus = document.getElementById('initial-meld-status');
+            
+            if (player.hasInitialMeld) {
+                initStatus.innerText = "已完成破冰";
+                initStatus.style.color = "#10b981";
+            } else {
+                initStatus.innerText = "需要破冰 (初次出牌需滿 30 分)";
+                initStatus.style.color = "#f59e0b";
+            }
+
+            var playedTiles = hasPlayerPlayedTilesThisTurn();
+            var isBot = player.isBot;
+            document.getElementById('form-meld-btn').disabled = isBot;
+            document.getElementById('end-turn-btn').disabled = isBot || !playedTiles;
+            document.getElementById('draw-tile-btn').disabled = isBot || playedTiles;
+            document.getElementById('reset-turn-btn').disabled = isBot;
+
+            var saveSessionBtn = document.getElementById('save-session-btn');
+            if (saveSessionBtn) {
+                saveSessionBtn.style.display = (player.id === 1 && !isBot) ? 'inline-block' : 'none';
+            }
+        }
+
+        function handleBotTurn() {
+            var player = getCurrentPlayerObj();
+            var validMelds = findPossibleMeldsFromRack(player.rack);
+
+            if (!player.hasInitialMeld) {
+                var bestInitialMelds = [];
+                var currentTotalPoints = 0;
+
+                for (var i = 0; i < validMelds.length; i++) {
+                    bestInitialMelds.push(validMelds[i]);
+                    currentTotalPoints += validMelds[i].score;
+                    if (currentTotalPoints >= 30) break;
+                }
+
+                if (currentTotalPoints >= 30) {
+                    bestInitialMelds.forEach(function(vm) {
+                        boardState.push(vm.orderedMeld);
+                        vm.orderedMeld.forEach(function(tile) {
+                            var rIdx = player.rack.findIndex(function(rt) { return rt.id === tile.id; });
+                            if (rIdx !== -1) player.rack.splice(rIdx, 1);
+                        });
+                    });
+                    player.hasInitialMeld = true;
+                }
+            } else {
+                if (validMelds.length > 0) {
+                    validMelds.forEach(function(vm) {
+                        boardState.push(vm.orderedMeld);
+                        vm.orderedMeld.forEach(function(tile) {
+                            var rIdx = player.rack.findIndex(function(rt) { return rt.id === tile.id; });
+                            if (rIdx !== -1) player.rack.splice(rIdx, 1);
+                        });
+                    });
+                }
+            }
+
+            if (hasPlayerPlayedTilesThisTurn()) {
+                if (player.rack.length === 0) {
+                    player.finished = true;
+                    winnersList.push(player);
+                    alert(player.name + " (電腦) 出完所有牌並獲得勝利！");
+
+                    activePlayers.splice(currentActiveIndex, 1);
+
+                    if (activePlayers.length <= 1) {
+                        if (activePlayers.length === 1) {
+                            var lastPlayer = players[activePlayers[0]];
+                            lastPlayer.finished = true;
+                            winnersList.push(lastPlayer);
+                        }
+                        showFinalGameSummaryPopup();
+                        return;
+                    }
+
+                    if (currentActiveIndex >= activePlayers.length) {
+                        currentActiveIndex = 0;
+                    }
+                    startTurn();
+                    return;
+                }
+                nextTurn();
+            } else {
+                if (pool.length > 0) {
+                    player.rack.push(pool.pop());
+                }
+                autoSortRack(player.rack);
+                nextTurn();
+            }
+        }
+
+        function findPossibleMeldsFromRack(rack) {
+            var results = [];
+            var n = rack.length;
+
+            for (var len = 3; len <= Math.min(n, 5); len++) {
+                var combinations = getCombinations(rack, len);
+                combinations.forEach(function(combo) {
+                    var val = validateAndScoreMeld(combo);
+                    if (val.valid) {
+                        var alreadyUsed = false;
+                        combo.forEach(function(t) {
+                            results.forEach(function(r) {
+                                if (r.orderedMeld.some(function(rt) { return rt.id === t.id; })) {
+                                    alreadyUsed = true;
+                                }
+                            });
+                        });
+                        if (!alreadyUsed) {
+                            results.push(val);
+                        }
+                    }
+                });
+            }
+            return results;
+        }
+
+        function getCombinations(arr, k) {
+            var results = [];
+            function helper(start, combo) {
+                if (combo.length === k) {
+                    results.push(combo.slice());
+                    return;
+                }
+                for (var i = start; i < arr.length; i++) {
+                    combo.push(arr[i]);
+                    helper(i + 1, combo);
+                    combo.pop();
+                }
+            }
+            helper(0, []);
+            return results;
+        }
+
+        function clearSelections() {
+            selectedRackIndices = [];
+            selectedBoardReferences = [];
+            selectedTargetMeldIndex = null;
+        }
+
+        function toggleSelectRackTile(index) {
+            if (getCurrentPlayerObj().isBot) return;
+            var pos = selectedRackIndices.indexOf(index);
+            if (pos === -1) selectedRackIndices.push(index);
+            else selectedRackIndices.splice(pos, 1);
+            render();
+        }
+
+        function toggleSelectBoardTile(meldIndex, tileIndex, event) {
+            if (getCurrentPlayerObj().isBot) return;
+            if (event) {
+                if (event.stopPropagation) event.stopPropagation();
+                if (event.preventDefault) event.preventDefault();
+            }
+            if (!getCurrentPlayerObj().hasInitialMeld) {
+                alert("在完成破冰（30分）之前，您不能移動桌面上的牌！");
+                return;
+            }
+
+            var pos = -1;
+            for (var i = 0; i < selectedBoardReferences.length; i++) {
+                if (selectedBoardReferences[i].meldIndex === meldIndex && selectedBoardReferences[i].tileIndex === tileIndex) {
+                    pos = i;
+                    break;
+                }
+            }
+
+            if (pos === -1) selectedBoardReferences.push({ meldIndex: meldIndex, tileIndex: tileIndex });
+            else selectedBoardReferences.splice(pos, 1);
+            render();
+        }
+
+        function selectMeldTarget(meldIndex) {
+            if (getCurrentPlayerObj().isBot) return;
+            if (!getCurrentPlayerObj().hasInitialMeld) {
+                alert("在完成破冰（30分）之前，您不能把牌附加到桌面牌組！");
+                return;
+            }
+            selectedTargetMeldIndex = (selectedTargetMeldIndex === meldIndex) ? null : meldIndex;
+            render();
+        }
+
+        function formNewMeldFromStaging() {
+            var player = getCurrentPlayerObj();
+            if (selectedRackIndices.length === 0 && selectedBoardReferences.length === 0) return;
+
+            var rackTilesToUse = selectedRackIndices.map(function(idx) { return player.rack[idx]; });
+            var boardTilesToUse = [];
+
+            var groupedBoardRefs = {};
+            selectedBoardReferences.forEach(function(ref) {
+                if (!groupedBoardRefs[ref.meldIndex]) groupedBoardRefs[ref.meldIndex] = [];
+                groupedBoardRefs[ref.meldIndex].push(ref.tileIndex);
+            });
+
+            for (var mIdx in groupedBoardRefs) {
+                groupedBoardRefs[mIdx].forEach(function(tIdx) {
+                    boardTilesToUse.push(boardState[mIdx][tIdx]);
+                });
+            }
+
+            var candidateMeld = rackTilesToUse.concat(boardTilesToUse);
+
+            if (candidateMeld.length < 3) {
+                alert("一個合格的牌組必須至少包含 3 張牌！");
+                clearSelections();
+                render();
+                return;
+            }
+
+            var validation = validateAndScoreMeld(candidateMeld);
+            if (validation.valid) {
+                selectedRackIndices.sort(function(a, b) { return b - a; });
+                selectedRackIndices.forEach(function(idx) { player.rack.splice(idx, 1); });
+
+                var meldIndicesToClean = Object.keys(groupedBoardRefs).map(Number).sort(function(a, b) { return b - a; });
+                meldIndicesToClean.forEach(function(mIdx) {
+                    groupedBoardRefs[mIdx].sort(function(a, b) { return b - a; });
+                    groupedBoardRefs[mIdx].forEach(function(tIdx) {
+                        boardState[mIdx].splice(tIdx, 1);
+                    });
+                });
+                
+                boardState = boardState.filter(function(meld) { return meld.length > 0; });
+                boardState.push(validation.orderedMeld);
+                clearSelections();
+                autoSortRack(player.rack);
+                render();
+            } else {
+                alert("無效的牌组！合法牌組必須是：同數字不同顏色 (3-4張) 或 同顏色連續數字 (3張以上)。");
+                clearSelections();
+                render();
+            }
+        }
+
+        function validateAndScoreMeld(meld) {
+            if (meld.length < 3) return { valid: false, score: 0, orderedMeld: meld };
+
+            if (meld.length <= 4) {
+                var nonJokersGroup = meld.filter(function(t) { return !t.isJoker; });
+                if (nonJokersGroup.length > 0) {
+                    var targetVal = nonJokersGroup[0].value;
+                    var allSameVal = nonJokersGroup.every(function(t) { return t.value === targetVal; });
+                    var colors = nonJokersGroup.map(function(t) { return t.color; });
+                    var uniqueColors = new Set(colors).size === colors.length;
+
+                    if (allSameVal && uniqueColors) {
+                        return { valid: true, score: targetVal * meld.length, orderedMeld: meld };
+                    }
+                }
+            }
+
+            var nonJokers = meld.filter(function(t) { return !t.isJoker; });
+            if (nonJokers.length > 0) {
+                var targetColor = nonJokers[0].color;
+                if (nonJokers.some(function(t) { return t.color !== targetColor; })) {
+                    return { valid: false, score: 0, orderedMeld: meld };
+                }
+            }
+
+            for (var startVal = 1; startVal <= 14 - meld.length; startVal++) {
+                var validFit = true;
+                var currentScore = 0;
+                var orderedMeld = new Array(meld.length);
+                var unplacedNonJokers = nonJokers.slice();
+                var unplacedJokers = meld.filter(function(t) { return t.isJoker; });
+
+                for (var i = 0; i < meld.length; i++) {
+                    var expectedVal = startVal + i;
+                    if (expectedVal > 13) { validFit = false; break; }
+
+                    var exactTileIndex = -1;
+                    for (var j = 0; j < unplacedNonJokers.length; j++) {
+                        if (unplacedNonJokers[j].value === expectedVal) {
+                            exactTileIndex = j;
+                            break;
+                        }
+                    }
+
+                    if (exactTileIndex !== -1) {
+                        orderedMeld[i] = unplacedNonJokers.splice(exactTileIndex, 1)[0];
+                    } else if (unplacedJokers.length > 0) {
+                        orderedMeld[i] = unplacedJokers.pop();
+                    } else {
+                        validFit = false;
+                        break;
+                    }
+
+                    currentScore += expectedVal;
+                }
+
+                if (validFit && unplacedNonJokers.length === 0) {
+                    return { valid: true, score: currentScore, orderedMeld: orderedMeld };
+                }
+            }
+
+            return { valid: false, score: 0, orderedMeld: meld };
+        }
+
+        function drawTileAction() {
+            if (hasPlayerPlayedTilesThisTurn()) {
+                alert("您在本回合中已經出過牌，無法摸牌！如需摸牌請先點擊「重置本回合」。");
+                return;
+            }
+
+            resetTurn();
+            var player = getCurrentPlayerObj();
+            if (pool.length > 0) {
+                player.rack.push(pool.pop());
+            }
+            autoSortRack(player.rack);
+            nextTurn();
+        }
+
+        function confirmEndTurn() {
+            if (!hasPlayerPlayedTilesThisTurn()) {
+                alert("只有在本回合從手牌打出牌之後才能點擊結束回合！");
+                return;
+            }
+
+            var player = getCurrentPlayerObj();
+
+            if (!player.hasInitialMeld) {
+                var backupBoardLen = turnBackup.boardState.length;
+                if (boardState.length <= backupBoardLen) {
+                    alert("您必須從手牌打出至少一組總分滿 30 分的新牌組才能完成破冰！");
+                    return;
+                }
+
+                var initialPoints = 0;
+                var allNewSetsValid = true;
+
+                for (var i = backupBoardLen; i < boardState.length; i++) {
+                    var valResult = validateAndScoreMeld(boardState[i]);
+                    if (!valResult.valid) { allNewSetsValid = false; break; }
+                    initialPoints += valResult.score;
+                }
+
+                if (!allNewSetsValid) {
+                    alert("桌面上所有出過的牌組都必須符合拉密合法規則！");
+                    return;
+                }
+
+                if (initialPoints < 30) {
+                    alert("您的破冰總分僅有 " + initialPoints + " 分，必須達到 30 分以上！系統將自動重置回合。");
+                    resetTurn();
+                    return;
+                }
+
+                player.hasInitialMeld = true;
+            } else {
+                var allValid = boardState.every(function(meld) { return validateAndScoreMeld(meld).valid; });
+                if (!allValid) {
+                    alert("結束回合時，桌面上的每一個牌組都必須是完整的合法牌組！");
+                    return;
+                }
+            }
+
+            if (player.rack.length === 0) {
+                player.finished = true;
+                winnersList.push(player);
+                alert(player.name + " 已出完所有手牌，獲得第 " + winnersList.length + " 名！");
+
+                activePlayers.splice(currentActiveIndex, 1);
+
+                if (activePlayers.length <= 1) {
+                    if (activePlayers.length === 1) {
+                        var lastPlayer = players[activePlayers[0]];
+                        lastPlayer.finished = true;
+                        winnersList.push(lastPlayer);
+                    }
+                    showFinalGameSummaryPopup();
+                    return;
+                }
+
+                if (currentActiveIndex >= activePlayers.length) {
+                    currentActiveIndex = 0;
+                }
+                startTurn();
+                return;
+            }
+
+            nextTurn();
+        }
+
+        function showFinalGameSummaryPopup() {
+            var totalPenalties = 0;
+
+            winnersList.forEach(function(player, rankIdx) {
+                if (rankIdx > 0 || player.rack.length > 0) {
+                    var handPenalty = 0;
+                    player.rack.forEach(function(tile) {
+                        handPenalty += tile.isJoker ? 30 : tile.value;
+                    });
+                    player.score = -handPenalty;
+                    totalPenalties += handPenalty;
+                }
+            });
+
+            if (winnersList.length > 0 && winnersList[0].rack.length === 0) {
+                winnersList[0].score = totalPenalties;
+            }
+
+            players.forEach(function(p) {
+                if (!accumulatedRecords[p.name]) {
+                    accumulatedRecords[p.name] = { games: 0, totalScore: 0 };
+                }
+                accumulatedRecords[p.name].games += 1;
+                accumulatedRecords[p.name].totalScore += p.score;
+            });
+
+            updateScoreTable();
+
+            var listEl = document.getElementById('final-winner-list');
+            if (listEl) {
+                listEl.innerHTML = '';
+                winnersList.forEach(function(player, idx) {
+                    var li = document.createElement('li');
+                    li.innerText = '第 ' + (idx + 1) + ' 名：' + player.name + ' (' + (player.rack.length === 0 ? '贏家 (得分 +' + player.score + ' 分)' : '扣分：' + player.score + ' 分') + ')';
+                    listEl.appendChild(li);
+                });
+            }
+
+            document.getElementById('winner-modal').style.display = 'flex';
+        }
+
+        function openMarkingList() {
+            var tbody = document.getElementById('marking-tbody');
+            if (!tbody) return;
+
+            tbody.innerHTML = '';
+            var names = Object.keys(accumulatedRecords);
+            if (names.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3">目前尚無累計計分紀錄。</td></tr>';
+            } else {
+                names.forEach(function(name) {
+                    var rec = accumulatedRecords[name];
+                    var tr = document.createElement('tr');
+                    tr.innerHTML = '<td><strong>' + name + '</strong></td>' +
+                        '<td>' + rec.games + '</td>' +
+                        '<td style="color:' + (rec.totalScore >= 0 ? '#10b981' : '#ef4444') + '; font-weight:bold;">' + rec.totalScore + '</td>';
+                    tbody.appendChild(tr);
+                });
+            }
+
+            document.getElementById('marking-modal').style.display = 'flex';
+        }
+
+        function closeMarkingList() {
+            document.getElementById('marking-modal').style.display = 'none';
+        }
+
+        function clearMarkingRecord() {
+            if (confirm("您確定要清除所有玩家的累計計分紀錄嗎？")) {
+                accumulatedRecords = {};
+                openMarkingList();
+            }
+        }
+
+        function saveScoresRecord() {
+            localStorage.setItem('rummikub_scores_record', JSON.stringify(accumulatedRecords));
+            alert("累計計分紀錄已順利儲存！");
+        }
+
+        function loadScoresRecord() {
+            var saved = localStorage.getItem('rummikub_scores_record');
+            if (!saved) {
+                alert("找不到已儲存的計分紀錄！");
+                return;
+            }
+            try {
+                var loadedRecords = JSON.parse(saved);
+                Object.keys(loadedRecords).forEach(function(name) {
+                    accumulatedRecords[name] = loadedRecords[name];
+                });
+                alert("累計計分紀錄已順利載入！");
+                openMarkingList();
+            } catch(e) {
+                alert("載入計分紀錄失敗。");
+            }
+        }
+
+        function saveGameSession() {
+            var sessionData = {
+                pool: pool,
+                players: players,
+                activePlayers: activePlayers,
+                currentActiveIndex: currentActiveIndex,
+                boardState: boardState,
+                winnersList: winnersList
+            };
+            localStorage.setItem('rummikub_saved_session', JSON.stringify(sessionData));
+            alert("遊戲進度已順利儲存！");
+        }
+
+        function loadGameSession() {
+            var saved = localStorage.getItem('rummikub_saved_session');
+            if (!saved) {
+                alert("找不到已儲存的遊戲進度！");
+                return;
+            }
+            try {
+                var sessionData = JSON.parse(saved);
+                pool = sessionData.pool;
+                players = sessionData.players;
+                activePlayers = sessionData.activePlayers;
+                currentActiveIndex = sessionData.currentActiveIndex;
+                boardState = sessionData.boardState;
+                winnersList = sessionData.winnersList || [];
+
+                document.getElementById('setup-screen').style.display = 'none';
+                document.getElementById('game-interface').style.display = 'flex';
+
+                initScoreTable();
+                updateScoreTable();
+                startTurn();
+                alert("遊戲進度已順利載入！");
+            } catch(e) {
+                alert("載入遊戲進度失敗。");
+            }
+        }
+
+        function restartEntireGame() {
+            startNewGame();
+        }
+
+        function resetTurn() {
+            if (turnBackup) {
+                var player = getCurrentPlayerObj();
+                boardState = JSON.parse(JSON.stringify(turnBackup.boardState));
+                player.rack = JSON.parse(JSON.stringify(turnBackup.playerRack));
+                autoSortRack(player.rack);
+                clearSelections();
+                render();
+            }
+        }
+
+        function nextTurn() {
+            currentActiveIndex = (currentActiveIndex + 1) % activePlayers.length;
+            startTurn();
+        }
+
+        function createTileUI(tile, onClick, isSelected) {
+            var el = document.createElement('div');
+            if (tile.isJoker) {
+                el.className = 'tile joker' + (isSelected ? ' selected' : '');
+                el.innerText = '☺';
+            } else {
+                el.className = 'tile ' + tile.color + (isSelected ? ' selected' : '');
+                el.innerText = tile.value;
+            }
+            if (onClick) {
+                el.addEventListener('click', onClick);
+            }
+            return el;
+        }
+
+        function render() {
+            updateTurnUI();
+            document.getElementById('pool-count').innerText = '剩餘牌數：' + pool.length;
+
+            var player = getCurrentPlayerObj();
+            var rackEl = document.getElementById('rack');
+            rackEl.innerHTML = '';
+            
+            if (player.isBot) {
+                rackEl.innerHTML = '<div style="color: #cbd5e1; font-style: italic; padding: 10px;">電腦手牌（隱藏中）</div>';
+            } else {
+                player.rack.forEach(function(tile, idx) {
+                    var isSelected = selectedRackIndices.indexOf(idx) !== -1;
+                    rackEl.appendChild(createTileUI(tile, function() { toggleSelectRackTile(idx); }, isSelected));
+                });
+            }
+
+            var boardEl = document.getElementById('board');
+            boardEl.innerHTML = '';
+            boardState.forEach(function(meld, mIdx) {
+                var meldEl = document.createElement('div');
+                var isValid = validateAndScoreMeld(meld).valid;
+                var isTarget = selectedTargetMeldIndex === mIdx;
+
+                meldEl.className = 'meld-group' + (!isValid ? ' invalid-group' : '');
+                if (isTarget) meldEl.style.borderColor = '#38bdf8';
+
+                meldEl.addEventListener('click', function() { selectMeldTarget(mIdx); });
+
+                meld.forEach(function(tile, tIdx) {
+                    var isSelected = false;
+                    for (var k = 0; k < selectedBoardReferences.length; k++) {
+                        if (selectedBoardReferences[k].meldIndex === mIdx && selectedBoardReferences[k].tileIndex === tIdx) {
+                            isSelected = true;
+                            break;
+                        }
+                    }
+                    meldEl.appendChild(createTileUI(tile, function(e) { toggleSelectBoardTile(mIdx, tIdx, e); }, isSelected));
+                });
+
+                boardEl.appendChild(meldEl);
+            });
+        }
+    </script>
+</body>
+</html>
